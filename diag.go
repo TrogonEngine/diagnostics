@@ -143,6 +143,30 @@ type Config struct {
 	// Stderr receives crash reports and one-line notices of hangs. Nil
 	// means os.Stderr.
 	Stderr io.Writer
+
+	// Bundles writes every crash, error, hang and stall report as a folder
+	// (a crash bundle) holding the report, the flight trace, the build
+	// with [Config.Version], the log tail and the replay header, and keeps
+	// only the [Config.KeepBundles] newest. Hitch reports stay single
+	// files. A release game turns it on (blueprint §13 M6.2, §15.19).
+	Bundles bool
+	// KeepBundles caps the bundles kept. Zero means [DefaultKeepBundles].
+	KeepBundles int
+	// Version names the build in bundles, as the main menu shows it.
+	Version string
+	// LogTail returns the end of the game's log for a bundle. It runs on
+	// whatever goroutine is reporting, during a crash: keep it simple.
+	LogTail func() []byte
+	// ReplayHeader returns what a bundle needs to replay the session (the
+	// seed, the tick, the build), from the game.
+	ReplayHeader func() []byte
+	// Redact replaces the home directory with "~" and the user name with
+	// "<user>" in bundle text (blueprint §15.19).
+	Redact bool
+	// Upload, when set, sends a bundle folder off the machine. The game
+	// asks the player first (see [Plugin.ConsentNeeded]); nothing calls it
+	// on its own.
+	Upload func(dir string) error
 }
 
 // DefaultDir returns the report directory used when [Config.Dir] is empty:
