@@ -168,7 +168,7 @@ func (p *Plugin) reportStall(end, limit time.Duration, state core.AppState) {
 	b.WriteString("\n== all goroutines ==\n")
 	b.Write(allStacks())
 
-	path, err := p.saveReport(base+".txt", b.String())
+	path, err := p.saveReport(base, b.String())
 	if err != nil {
 		fmt.Fprintf(p.cfg.Stderr, "diag: no frame half for %v after frame %d; report not written: %v\n", elapsed, frame, err)
 		return
@@ -196,7 +196,7 @@ func (p *Plugin) reportHang(start, limit time.Duration, detail string) {
 	b.WriteString("\n== all goroutines ==\n")
 	b.Write(allStacks())
 
-	path, err := p.saveReport(base+".txt", b.String())
+	path, err := p.saveReport(base, b.String())
 	if err != nil {
 		fmt.Fprintf(p.cfg.Stderr, "diag: frame %d hung in %s for %v; report not written: %v\n", frame, p.stageName(), elapsed, err)
 		return

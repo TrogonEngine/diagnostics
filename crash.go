@@ -58,8 +58,8 @@ func (p *Plugin) writeCrash(v any, stack []byte) {
 	b.Write(allStacks())
 
 	report := b.String()
-	path, err := p.saveReport(base+".txt", report)
-	io.WriteString(p.cfg.Stderr, report)
+	path, err := p.saveReport(base, report)
+	io.WriteString(p.cfg.Stderr, p.redact(report))
 	if err != nil {
 		fmt.Fprintf(p.cfg.Stderr, "\ndiag: crash report not written: %v\n", err)
 	} else {
@@ -93,7 +93,7 @@ func (p *Plugin) ReportError(kind string, err error) (string, error) {
 	b.WriteString("\n== all goroutines ==\n")
 	b.Write(allStacks())
 
-	path, werr := p.saveReport(base+".txt", b.String())
+	path, werr := p.saveReport(base, b.String())
 	if werr != nil {
 		fmt.Fprintf(p.cfg.Stderr, "diag: %s report not written: %v\n", kind, werr)
 		return "", werr
@@ -222,10 +222,18 @@ func allStacks() []byte {
 	}
 }
 
-// saveReport writes a text report into the report directory.
-func (p *Plugin) saveReport(name, text string) (string, error) {
-	path := filepath.Join(p.cfg.Dir, name)
-	return path, writeFile(path, []byte(text))
+// saveReport writes the text report named base into the report
+// directory, or with the rest of its crash bundle when bundles are on.
+func (p *Plugin) saveReport(base, text string) (string, error) {
+	path := p.reportFile(base, ".txt", BundleReport)
+	if err := writeFile(path, []byte(p.redact(text))); err != nil {
+		return path, err
+	}
+	if p.bundled(base) {
+		p.writeBundle(base)
+		return filepath.Dir(path), nil
+	}
+	return path, nil
 }
 
 // openFatalOutput opens the fatal crash output file, writes its header and
@@ -234,7 +242,14 @@ func (p *Plugin) openFatalOutput() error {
 	if err := os.MkdirAll(p.cfg.Dir, 0o755); err != nil {
 		return fmt.Errorf("diag: fatal output: %w", err)
 	}
-	path := filepath.Join(p.cfg.Dir, reportBase("fatal", time.Now(), 0)+".txt")
+	base := reportBase("fatal", time.Now(), 0)
+	path := p.reportFile(base, ".txt", BundleFatalOutput)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return fmt.Errorf("diag: fatal output: %w", err)
+	}
+	if p.bundled(base) {
+		_ = writeFile(filepath.Join(filepath.Dir(path), BundleBuild), []byte(p.redact(p.buildInfo())))
+	}
 	f, err := os.Create(path)
 	if err != nil {
 		return fmt.Errorf("diag: fatal output: %w", err)
@@ -260,6 +275,9 @@ func (p *Plugin) closeFatalOutput() {
 	_ = debug.SetCrashOutput(nil, debug.CrashOptions{})
 	p.fatal.Close()
 	os.Remove(p.fatalPath)
+	if dir := filepath.Dir(p.fatalPath); p.bundled(filepath.Base(dir)) {
+		os.RemoveAll(dir)
+	}
 	p.fatal, p.fatalPath = nil, ""
 }
 
