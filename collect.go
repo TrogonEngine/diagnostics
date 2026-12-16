@@ -28,7 +28,7 @@ type frameRecorder struct {
 	lastHitch   time.Duration // when the last hitch report was started
 	hitchReport bool          // a report has been started at least once
 
-	render gfx.RenderStats // the renderer's counters at the last draw end
+	render gfx.RenderStats // baseline for the first draw, then the last draw's counters
 
 	alloc    allocReader
 	regions  regionStack
@@ -143,6 +143,10 @@ func (p *Plugin) drawBegin(*core.SystemCtx) {
 	if !f.open {
 		return // a redraw before the first update half
 	}
+	if p.renderer != nil && !f.rendered {
+		// Exclude startup work without losing the first draw's counters.
+		f.render, f.rendered = p.renderer.Stats(), true
+	}
 	t := p.now()
 	f.drawing = true
 	f.drawStart, f.mark = t, t
@@ -173,14 +177,12 @@ func (p *Plugin) drawEnd(*core.SystemCtx) {
 	f.cur.DrawHalves++
 	if p.renderer != nil {
 		s := p.renderer.Stats()
-		if f.rendered {
-			f.cur.Draws += s.Draws - f.render.Draws
-			f.cur.Instances += s.Instances - f.render.Instances
-			f.cur.Submits += s.Device.Submits - f.render.Device.Submits
-			f.cur.DriverCalls += s.Device.DriverCalls - f.render.Device.DriverCalls
-			f.cur.PipelineCompiles += s.Pipelines.InFrame - f.render.Pipelines.InFrame
-		}
-		f.render, f.rendered = s, true
+		f.cur.Draws += s.Draws - f.render.Draws
+		f.cur.Instances += s.Instances - f.render.Instances
+		f.cur.Submits += s.Device.Submits - f.render.Device.Submits
+		f.cur.DriverCalls += s.Device.DriverCalls - f.render.Device.DriverCalls
+		f.cur.PipelineCompiles += s.Pipelines.InFrame - f.render.Pipelines.InFrame
+		f.render = s
 	}
 	p.hb.halfStart.Store(0)
 	p.hb.halfEnd.Store(int64(t) + 1)
