@@ -2,7 +2,7 @@
 
 Find out why a frame was slow. This plugin times every frame, saves a trace when one hitches, notices when the game hangs and writes crash reports.
 
-[Guide](https://trogonengine.github.io/guide/#diagnostics) · [All modules](https://trogonengine.github.io/#modules) · [Changelog](CHANGELOG.md)
+[Documentation](https://trogonengine.github.io/docs/diagnostics/) · [All modules](https://trogonengine.github.io/docs/#modules) · [Changelog](CHANGELOG.md)
 
 ## Install
 
