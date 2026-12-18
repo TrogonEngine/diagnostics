@@ -114,7 +114,7 @@ func (p *Plugin) writeFlightTrace(base string) (string, error) {
 	if _, err := fr.WriteTo(&buf); err != nil {
 		return "", err
 	}
-	path := filepath.Join(p.cfg.Dir, base+".trace")
+	path := p.reportFile(base, ".trace", BundleTrace)
 	if err := writeFile(path, buf.Bytes()); err != nil {
 		return "", err
 	}
