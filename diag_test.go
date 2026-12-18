@@ -216,6 +216,38 @@ func TestStatsWithAFakeClock(t *testing.T) {
 	}
 }
 
+func TestFirstFrameIncludesEveryDraw(t *testing.T) {
+	fr := &fakeRenderer{}
+	draw := func(*core.SystemCtx) {
+		fr.stats.Draws += 3
+		fr.stats.Instances += 5
+		fr.stats.Device.Submits++
+		fr.stats.Device.DriverCalls += 4
+		fr.stats.Pipelines.InFrame++
+	}
+	draw(nil) // counters accumulated before the first frame
+	others := &systemsPlugin{systems: map[core.Stage][]core.System{
+		core.Render: {{Name: "test.draw", Run: draw}},
+	}}
+	d := New(quietConfig(t))
+	app := start(t, d, others, &rendererPlugin{r: fr})
+	driver := core.ManualDriver{}
+	if err := driver.Step(app); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.FrameDraw(); err != nil {
+		t.Fatal(err)
+	}
+	if err := driver.Step(app); err != nil {
+		t.Fatal(err)
+	}
+	f := d.Stats().Last
+	if f.Frame != 1 || f.DrawHalves != 2 || f.Draws != 6 || f.Instances != 10 ||
+		f.Submits != 2 || f.DriverCalls != 8 || f.PipelineCompiles != 2 {
+		t.Fatalf("first frame should include both draws and exclude startup work: %+v", f)
+	}
+}
+
 func TestDroppedTimeAndSettling(t *testing.T) {
 	d := New(quietConfig(t))
 	var now time.Duration
