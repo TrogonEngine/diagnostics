@@ -248,6 +248,9 @@ func (p *Plugin) openFatalOutput() error {
 		return fmt.Errorf("diag: fatal output: %w", err)
 	}
 	if p.bundled(base) {
+		if err := writeFile(filepath.Join(filepath.Dir(path), bundleMarker), nil); err != nil {
+			return err
+		}
 		_ = writeFile(filepath.Join(filepath.Dir(path), BundleBuild), []byte(p.redact(p.buildInfo())))
 	}
 	f, err := os.Create(path)

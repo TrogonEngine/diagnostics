@@ -17,6 +17,7 @@ const DefaultKeepBundles = 10
 // Files of a crash bundle (blueprint §13 M6.2: crash output, log tail,
 // flight trace, build info and replay header in one folder).
 const (
+	bundleMarker       = ".trogon-crash-bundle"
 	BundleReport       = "report.txt"        // the crash, hang or error report
 	BundleTrace        = "flight.trace"      // the flight-recorder window, when on
 	BundleBuild        = "build.txt"         // version, build summary and module list
@@ -45,6 +46,8 @@ func (p *Plugin) reportFile(base, ext, bundleName string) string {
 // are noted in the report folder but do not fail the report.
 func (p *Plugin) writeBundle(base string) {
 	dir := filepath.Join(p.cfg.Dir, base)
+	// A LogTail callback may use Bundles to attach the game's own trace.
+	marked := writeFile(filepath.Join(dir, bundleMarker), nil) == nil
 	_ = writeFile(filepath.Join(dir, BundleBuild), []byte(p.redact(p.buildInfo())))
 	if p.cfg.LogTail != nil {
 		_ = writeFile(filepath.Join(dir, BundleLogTail), []byte(p.redact(string(p.cfg.LogTail()))))
@@ -52,7 +55,9 @@ func (p *Plugin) writeBundle(base string) {
 	if p.cfg.ReplayHeader != nil {
 		_ = writeFile(filepath.Join(dir, BundleReplayHeader), []byte(p.redact(string(p.cfg.ReplayHeader()))))
 	}
-	p.pruneBundles(base)
+	if marked {
+		p.pruneBundles(base)
+	}
 }
 
 // buildInfo is the bundle's build file: the version first, then the
@@ -76,7 +81,13 @@ func (p *Plugin) Bundles() []string {
 	var dirs []string
 	for _, e := range entries {
 		if e.IsDir() && isBundleName(e.Name()) {
-			dirs = append(dirs, e.Name())
+			dir := filepath.Join(p.cfg.Dir, e.Name())
+			if dir == filepath.Dir(p.fatalPath) {
+				continue
+			}
+			if info, err := os.Lstat(filepath.Join(dir, bundleMarker)); err == nil && info.Mode().IsRegular() {
+				dirs = append(dirs, e.Name())
+			}
 		}
 	}
 	// Names carry the time as YYYYMMDD-HHMMSS.mmm after the kind.
@@ -96,10 +107,14 @@ func isBundleName(name string) bool {
 // "crash-20261209-101500.123-f42-p1234".
 func bundleTime(name string) string {
 	parts := strings.Split(name, "-")
-	if len(parts) < 3 || len(parts[1]) != 8 || len(parts[2]) != 10 {
+	if len(parts) < 5 {
 		return ""
 	}
-	return parts[1] + parts[2]
+	date, clock := parts[len(parts)-4], parts[len(parts)-3]
+	if len(date) != 8 || len(clock) != 10 {
+		return ""
+	}
+	return date + clock
 }
 
 // pruneBundles removes the oldest bundles past [Config.KeepBundles],
@@ -110,8 +125,14 @@ func (p *Plugin) pruneBundles(keep string) {
 	if limit < 1 {
 		limit = 1
 	}
-	for i, dir := range all {
-		if i < limit || filepath.Base(dir) == keep {
+	// Reserve space for the new bundle even on a clock rollback or a timestamp tie.
+	remaining := limit - 1
+	for _, dir := range all {
+		if filepath.Base(dir) == keep {
+			continue
+		}
+		if remaining > 0 {
+			remaining--
 			continue
 		}
 		_ = os.RemoveAll(dir)

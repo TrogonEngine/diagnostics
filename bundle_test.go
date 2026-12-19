@@ -155,6 +155,28 @@ func TestRedactPersonal(t *testing.T) {
 }
 
 // TestCrashBundlesCapped: only the newest bundles are kept.
+func TestRetentionRequiresOwnedBundle(t *testing.T) {
+	dir := t.TempDir()
+	sentinel := filepath.Join(dir, "crash-20250101-120000.000-f1-p1", "other.txt")
+	if err := writeFile(sentinel, []byte("unrelated")); err != nil {
+		t.Fatal(err)
+	}
+	p := New(Config{Dir: dir, Bundles: true, KeepBundles: 1})
+	p.cfg = p.cfg.withDefaults()
+	at := time.Now()
+	for i := range 2 {
+		if _, err := p.saveReport(reportBase("device-lost", at, uint64(i)), "report"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := p.Bundles(); len(got) != 1 || filepath.Base(got[0]) != reportBase("device-lost", at, 1) {
+		t.Fatalf("wrong bundles retained: %v", got)
+	}
+	if _, err := os.Stat(sentinel); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestCrashBundlesCapped(t *testing.T) {
 	dir := t.TempDir()
 	p := New(Config{Dir: dir, Bundles: true, KeepBundles: 3})
