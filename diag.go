@@ -343,6 +343,7 @@ func (p *Plugin) Build(app *core.App) error {
 // starts the flight recorder, the watchdog, the hitch writer and the fatal
 // crash output, as configured.
 func (p *Plugin) Init(app *core.App) error {
+	p.watch.size(app.SystemCount())
 	for _, e := range edges() {
 		order := app.SystemOrder(e.stage)
 		at := len(order) - 1
