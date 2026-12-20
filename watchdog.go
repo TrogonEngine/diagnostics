@@ -162,7 +162,7 @@ func (p *Plugin) reportStall(end, limit time.Duration, state core.AppState) {
 
 	var b strings.Builder
 	elapsed := p.now() - end
-	fmt.Fprintf(&b, "god3 stall report\n\nno frame half has started for %v since frame %d (limit %v) while the app is %s: the host is stuck outside the frame\n",
+	fmt.Fprintf(&b, "trogon stall report\n\nno frame half has started for %v since frame %d (limit %v) while the app is %s: the host is stuck outside the frame\n",
 		elapsed.Round(time.Millisecond), frame, limit, state)
 	p.writeContext(&b, at, tracePath)
 	b.WriteString("\n== all goroutines ==\n")
@@ -187,7 +187,7 @@ func (p *Plugin) reportHang(start, limit time.Duration, detail string) {
 
 	var b strings.Builder
 	elapsed := p.now() - start
-	fmt.Fprintf(&b, "god3 hang report\n\nframe %d has been in %s for %v (limit %v)\n",
+	fmt.Fprintf(&b, "trogon hang report\n\nframe %d has been in %s for %v (limit %v)\n",
 		frame, p.stageName(), elapsed.Round(time.Millisecond), limit)
 	if detail != "" {
 		fmt.Fprintln(&b, detail)

@@ -170,8 +170,8 @@ type Config struct {
 }
 
 // DefaultDir returns the report directory used when [Config.Dir] is empty:
-// "god3-diag" in the system's temporary directory.
-func DefaultDir() string { return filepath.Join(os.TempDir(), "god3-diag") }
+// "trogon-diag" in the system's temporary directory.
+func DefaultDir() string { return filepath.Join(os.TempDir(), "trogon-diag") }
 
 // withDefaults returns cfg with zero fields filled in.
 func (cfg Config) withDefaults() Config {

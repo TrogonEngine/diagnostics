@@ -32,7 +32,7 @@ func TestReportError(t *testing.T) {
 	}
 	report := string(data)
 	for _, want := range []string{
-		"god3 device-lost report",
+		"trogon device-lost report",
 		"error: gfx: GPU device lost: gogpu: GPU device lost: vkQueueSubmit: VK_ERROR_DEVICE_LOST",
 		" wraps: gogpu: GPU device lost: vkQueueSubmit: VK_ERROR_DEVICE_LOST",
 		"   wraps: gogpu: GPU device lost [*errors.errorString]",

@@ -46,7 +46,7 @@ func (p *Plugin) writeCrash(v any, stack []byte) {
 	tracePath, _ := p.writeFlightTrace(base)
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "god3 crash report\n\npanic: %v [%T]\n", v, v)
+	fmt.Fprintf(&b, "trogon crash report\n\npanic: %v [%T]\n", v, v)
 	if err, ok := v.(error); ok {
 		writeWrapped(&b, err)
 	}
@@ -86,7 +86,7 @@ func (p *Plugin) ReportError(kind string, err error) (string, error) {
 	tracePath, _ := p.writeFlightTrace(base)
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "god3 %s report\n\nerror: %v\n", kind, err)
+	fmt.Fprintf(&b, "trogon %s report\n\nerror: %v\n", kind, err)
 	writeWrapped(&b, err)
 	fmt.Fprintf(&b, "frame %d\n", frame)
 	p.writeContext(&b, at, tracePath)
@@ -257,7 +257,7 @@ func (p *Plugin) openFatalOutput() error {
 	if err != nil {
 		return fmt.Errorf("diag: fatal output: %w", err)
 	}
-	fmt.Fprintf(f, "god3 fatal error output\n\nThe runtime writes here if the process dies of a fatal error or an unrecovered panic.\n\n== build ==\n%s\n== system ==\n%s/%s, %d CPUs, pid %d\n== renderer caps ==\n%s\n\n== runtime output ==\n",
+	fmt.Fprintf(f, "trogon fatal error output\n\nThe runtime writes here if the process dies of a fatal error or an unrecovered panic.\n\n== build ==\n%s\n== system ==\n%s/%s, %d CPUs, pid %d\n== renderer caps ==\n%s\n\n== runtime output ==\n",
 		buildSummary(), runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), os.Getpid(), p.caps)
 	if err := debug.SetCrashOutput(f, debug.CrashOptions{}); err != nil {
 		f.Close()

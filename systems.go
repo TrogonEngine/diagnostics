@@ -12,8 +12,8 @@ import (
 // CPU profile splits the frame's time by plugin and system
 // (go tool pprof -tagfocus, -tagroot).
 const (
-	LabelPlugin = "god3.plugin"
-	LabelSystem = "god3.system"
+	LabelPlugin = "trogon.plugin"
+	LabelSystem = "trogon.system"
 )
 
 // systemWatch is the plugin's core.SystemObserver. Around every system it
