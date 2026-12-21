@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0-alpha.4 - 2026-12-21
+## v0.1.0 - 2026-12-21
 
 ### Changed
 
@@ -10,7 +10,7 @@
 - Capture renderer statistics from the first draw ([#9](https://github.com/TrogonEngine/diagnostics/pull/9))
 - Connect Trogon Diagnostics to the GitHub Pages guides ([#10](https://github.com/TrogonEngine/diagnostics/pull/10))
 
-[Full comparison](https://github.com/TrogonEngine/diagnostics/compare/v0.1.0-alpha.3...v0.1.0-alpha.4)
+[Full comparison](https://github.com/TrogonEngine/diagnostics/compare/v0.1.0-alpha.3...v0.1.0)
 
 ## v0.1.0-alpha.3 - 2026-12-16
 
