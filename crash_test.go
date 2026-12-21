@@ -63,7 +63,7 @@ func TestCrashReport(t *testing.T) {
 	}
 	report := string(data)
 	for _, want := range []string{
-		"god3 crash report",
+		"trogon crash report",
 		"panic: boom: broken invariant [*errors.errorString]",
 		"frame 4, in Update",
 		"== panicking goroutine ==",
@@ -81,7 +81,7 @@ func TestCrashReport(t *testing.T) {
 	if !strings.Contains(report, "\n       3 ") {
 		t.Errorf("report does not list frame 3:\n%s", report)
 	}
-	if !strings.Contains(stderr, "god3 crash report") || !strings.Contains(stderr, "diag: crash report: "+reports[0]) {
+	if !strings.Contains(stderr, "trogon crash report") || !strings.Contains(stderr, "diag: crash report: "+reports[0]) {
 		t.Errorf("stderr lacks the report:\n%s", stderr)
 	}
 

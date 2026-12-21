@@ -111,7 +111,7 @@ func TestWatchdogReportsAHungFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 	report := string(data)
-	for _, want := range []string{"god3 hang report", "frame 3 has been in Update", "== all goroutines ==", "TestWatchdogReportsAHungFrame", "== build ==", "== last frames"} {
+	for _, want := range []string{"trogon hang report", "frame 3 has been in Update", "== all goroutines ==", "TestWatchdogReportsAHungFrame", "== build ==", "== last frames"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("report lacks %q:\n%s", want, report)
 		}
@@ -272,7 +272,7 @@ func TestStallReport(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, s := range []string{"god3 stall report", "no frame half has started", "== all goroutines ==", "TestStallReport"} {
+			for _, s := range []string{"trogon stall report", "no frame half has started", "== all goroutines ==", "TestStallReport"} {
 				if !strings.Contains(string(data), s) {
 					t.Errorf("report lacks %q", s)
 				}
