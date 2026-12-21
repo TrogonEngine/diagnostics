@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.0-alpha.4 - 2026-12-21
+
+### Changed
+
+- Keep the system observer's state per system ([#13](https://github.com/TrogonEngine/diagnostics/pull/13))
+- Use the Trogon name in reports, labels and the report folder ([#12](https://github.com/TrogonEngine/diagnostics/pull/12))
+- Count the first draw while excluding renderer startup work ([#8](https://github.com/TrogonEngine/diagnostics/pull/8))
+- Capture renderer statistics from the first draw ([#9](https://github.com/TrogonEngine/diagnostics/pull/9))
+- Connect Trogon Diagnostics to the GitHub Pages guides ([#10](https://github.com/TrogonEngine/diagnostics/pull/10))
+
+[Full comparison](https://github.com/TrogonEngine/diagnostics/compare/v0.1.0-alpha.3...v0.1.0-alpha.4)
+
 ## v0.1.0-alpha.3 - 2026-12-16
 
 ### Fixed
