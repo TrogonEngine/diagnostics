@@ -3,11 +3,13 @@ package diagnostics
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"runtime/pprof"
 	"runtime/trace"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -569,8 +571,70 @@ func TestSystemRegionsAndLabels(t *testing.T) {
 	if !found {
 		t.Error("no labels for game.think")
 	}
-	if w.open {
-		t.Error("a system region was left open")
+	for id, r := range w.regions {
+		if r.open {
+			t.Errorf("the region of system %d was left open", id)
+		}
+	}
+}
+
+// TestSystemWatchParallel runs systems of one batch at the same time, with
+// a trace recording: each gets its labels and its region, and none is left
+// open. Run it with -race.
+func TestSystemWatchParallel(t *testing.T) {
+	if trace.IsEnabled() {
+		t.Skip("a trace is recording")
+	}
+	type (
+		r0 struct{}
+		r1 struct{}
+		r2 struct{}
+		r3 struct{}
+	)
+	busy := func(*core.SystemCtx) { time.Sleep(200 * time.Microsecond) }
+	var systems []core.System
+	for i, id := range []core.TypeID{core.T[*r0](), core.T[*r1](), core.T[*r2](), core.T[*r3]()} {
+		systems = append(systems, core.System{Name: fmt.Sprintf("game.part%d", i), WritesRes: core.Types(id), Run: busy})
+	}
+	d := New(quietConfig(t))
+	app := core.NewApp(d, &systemsPlugin{systems: map[core.Stage][]core.System{core.Update: systems}})
+	if err := app.SetSystemWorkers(4); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := app.Shutdown(); err != nil {
+			t.Error(err)
+		}
+	})
+	if b := app.SystemBatches(core.Update); !slices.ContainsFunc(b, func(b []string) bool { return len(b) == 4 }) {
+		t.Fatalf("the four systems do not share a batch: %v", b)
+	}
+	var buf bytes.Buffer
+	if err := trace.Start(&buf); err != nil {
+		t.Fatal(err)
+	}
+	err := (core.ManualDriver{Frames: 5}).Drive(t.Context(), app)
+	trace.Stop()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := findWatch(t, d)
+	labelled := 0
+	for _, l := range w.labels {
+		if sys, _ := pprof.Label(l, LabelSystem); l != nil && strings.HasPrefix(sys, "game.part") {
+			labelled++
+		}
+	}
+	if labelled != 4 {
+		t.Errorf("%d of the four systems have labels", labelled)
+	}
+	for id, r := range w.regions {
+		if r.open {
+			t.Errorf("the region of system %d was left open", id)
+		}
 	}
 }
 
